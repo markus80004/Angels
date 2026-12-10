@@ -1,0 +1,104 @@
+name: Build & Publish Android Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Versión del release (ej. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build APK & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Build optimized release APK (R8)
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare release artifacts and SHA-256 checksum
+        id: artifacts
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          fi
+          mkdir -p release_assets
+          APK_NAME="EscudoCaller-${TAG}-android.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release_assets/${APK_NAME}"
+          (cd release_assets && sha256sum "${APK_NAME}" > SHA256SUMS.txt)
+          APK_SIZE=$(du -h "release_assets/${APK_NAME}" | cut -f1)
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_size=${APK_SIZE}" >> "$GITHUB_OUTPUT"
+          ls -lh release_assets/
+
+      - name: Generate release notes
+        shell: bash
+        run: |
+          cat <<'EOF' > release_notes.md
+          # EscudoCaller ${{ steps.artifacts.outputs.tag }} (Android)
+
+          Bloqueador e identificador nativo de llamadas y mensajes SMS para Android (**Android 10 o superior**, API 29–35), compilado y optimizado con R8 (**${{ steps.artifacts.outputs.apk_size }}**).
+
+          ## Descarga e instalación en tu celular Android
+
+          1. En la sección **Assets** de abajo, toca **`${{ steps.artifacts.outputs.apk_name }}`** para descargarlo directo a tu teléfono.
+          2. Abre el archivo descargado y, si Android lo solicita, activa **"Permitir desde esta fuente" / "Instalar apps desconocidas"** e instala **EscudoCall**.
+          3. Al abrir la app, completa los 3 botones de **"Configuración inicial necesaria"** en la pestaña **Inicio**:
+             - **Elegir como Reconocedor de Llamadas** (`ROLE_CALL_SCREENING`).
+             - **Ventana flotante sobre llamadas** (`Mostrar sobre otras apps`).
+             - **Permisos de Contactos, Llamadas, Teléfono y SMS**.
+
+          ## Qué incluye esta versión
+
+          - **Reconocedor de llamadas predeterminado** (`CallScreeningService`).
+          - **Modo 1 — Silencio Extremo:** Bloquea todas las llamadas entrantes excepto tus **Contactos agendados** y tu **Lista VIP**, con soporte para horario nocturno automático y excepción opcional de emergencia.
+          - **Modo 2 — Identificador Interactivo:** Tarjeta flotante arrastrable sobre la llamada entrante con botones inmediatos para **Bloquear**, **Agregar contacto**, **Marcar Empresarial** o **Reportar Spam**.
+          - **Llamadas clasificadas:** Filtros por **Todas**, **Spam**, **Empresariales**, **Contactos** y **Bloqueadas**.
+          - **Mensajes SMS clasificados:** Detector automático de **Spam / Phishing**, **Empresariales** (con copia en 1 toque de códigos **OTP**) y **Contactos**.
+          - **Contactos agendados:** Buscador, marcados **VIP** y acceso rápido para agregar nuevos contactos.
+          - **Tema Claro / Oscuro / Sistema** con botón rápido en la barra superior.
+          - **Lista Negra** (números exactos y bloqueo por prefijos) y **Lista VIP**.
+
+          ## Verificación de integridad
+
+          El hash SHA-256 oficial del APK está incluido en `SHA256SUMS.txt`.
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.artifacts.outputs.tag }}" \
+            "release_assets/${{ steps.artifacts.outputs.apk_name }}" \
+            "release_assets/SHA256SUMS.txt" \
+            --title "EscudoCaller ${{ steps.artifacts.outputs.tag }} — APK para Android" \
+            --notes-file release_notes.md \
+            --latest

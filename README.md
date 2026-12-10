@@ -2,6 +2,8 @@
 
 Aplicación nativa de código abierto para Android (**Kotlin + Jetpack Compose + Material 3 + Room + DataStore**) diseñada para funcionar como **app predeterminada de Identificador y Bloqueo de Llamadas (`ROLE_CALL_SCREENING`)**.
 
+> 📲 **Descarga directa para Android (APK):** Ve a la sección de [**Releases**](https://github.com/markus80004/EscudoCaller/releases/latest) desde tu celular y descarga `EscudoCaller-v1.0.0-android.apk`.
+
 ## Capturas de pantalla
 
 <table>

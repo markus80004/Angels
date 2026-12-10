@@ -1,20 +1,57 @@
 # EscudoCaller — Bloqueador e Identificador de Llamadas y SMS para Android
 
-Aplicación nativa de código abierto para Android (Kotlin + Jetpack Compose + Material 3 + Room + DataStore) diseñada para funcionar como **app predeterminada de Identificador y Bloqueo de Llamadas (`ROLE_CALL_SCREENING`)**.
+Aplicación nativa de código abierto para Android (**Kotlin + Jetpack Compose + Material 3 + Room + DataStore**) diseñada para funcionar como **app predeterminada de Identificador y Bloqueo de Llamadas (`ROLE_CALL_SCREENING`)**.
+
+## Capturas de pantalla
+
+<table>
+  <tr>
+    <td align="center"><b>Inicio (Modo Oscuro)</b></td>
+    <td align="center"><b>Inicio (Modo Claro)</b></td>
+    <td align="center"><b>Tarjeta Flotante en Vivo</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/01-inicio-oscuro.png" width="250" alt="Inicio Modo Oscuro" /></td>
+    <td><img src="docs/screenshots/02-inicio-claro.png" width="250" alt="Inicio Modo Claro" /></td>
+    <td><img src="docs/screenshots/07-tarjeta-flotante.png" width="250" alt="Tarjeta flotante de identificador" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Llamadas por Categoría</b></td>
+    <td align="center"><b>SMS con Detector Spam y OTP</b></td>
+    <td align="center"><b>Contactos Agendados</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/03-llamadas.png" width="250" alt="Historial de llamadas entrantes" /></td>
+    <td><img src="docs/screenshots/04-sms.png" width="250" alt="Mensajes SMS clasificados" /></td>
+    <td><img src="docs/screenshots/05-contactos.png" width="250" alt="Contactos agendados" /></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3"><b>Ajustes, Apariencia y Listas</b></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3"><img src="docs/screenshots/06-ajustes.png" width="250" alt="Ajustes y listas" /></td>
+  </tr>
+</table>
 
 ## Funciones principales
 
 1. **Reconocedor de llamadas nativo (`CallScreeningService`)**
-   - Solicita el rol oficial `RoleManager.ROLE_CALL_SCREENING` para que Android delegue la verificación de todas las llamadas entrantes a la app.
+   - Solicita el rol oficial `RoleManager.ROLE_CALL_SCREENING` para que Android delegue la verificación y bloqueo de todas las llamadas entrantes a EscudoCaller.
 2. **Dos modos principales de protección**
-   - **Modo 1 — Silencio Extremo:** Bloquea automáticamente todas las llamadas entrantes excepto tus **Contactos agendados** y tu **Lista VIP**. Incluye horario automático nocturno y excepción opcional de emergencia por llamada repetida.
-   - **Modo 2 — Identificador Interactivo:** Muestra una **tarjeta flotante arrastrable** sobre la llamada entrante (con respaldo automático por notificación interactiva) indicando número, categoría y botones inmediatos para **Bloquear**, **Agregar contacto**, **Marcar Empresarial** o **Reportar Spam**.
+   - **Modo 1 — Silencio Extremo:** Bloquea automáticamente todas las llamadas entrantes excepto tus **Contactos agendados** y tu **Lista VIP**. Incluye horario nocturno automático y excepción opcional de emergencia por llamada repetida.
+   - **Modo 2 — Identificador Interactivo:** Muestra una **tarjeta flotante arrastrable** sobre la llamada entrante (con respaldo por notificación interactiva) indicando número, categoría y botones rápidos para **Bloquear**, **Agregar contacto**, **Marcar Empresarial** o **Reportar Spam**.
 3. **Apartados de la interfaz**
-   - **Inicio:** Selector visual de modo, estado de permisos/rol predeterminado, métricas de actividad y **simulador en vivo**.
-   - **Llamadas:** Historial unificado de llamadas entrantes y bloqueadas clasificadas en **Spam**, **Empresariales**, **Contactos** y **Bloqueadas**, con buscador y hoja de acciones rápidas.
-   - **SMS:** Mensajes clasificados en **Spam/Phishing**, **Empresariales** (con detección y copia en 1 toque de códigos **OTP**) y **Contactos agendados**, más alertas en tiempo real.
-   - **Contactos:** Agenda sincronizada con buscador, filtro de favoritos **VIP**, llamada rápida y acceso directo para agregar contactos.
-   - **Ajustes y Listas:** Tema **Claro / Oscuro / Sistema** (más botón rápido en la barra superior), **Lista Negra** (números y prefijos), **Lista VIP**, acción de bloqueo y horario automático.
+   - **Inicio:** Selector de modo (Silencio Extremo / Identificador / Pausado), estado del rol predeterminado, métricas de actividad y **simulador en vivo** para probar ambos modos al instante.
+   - **Llamadas:** Historial unificado de llamadas entrantes y bloqueadas filtrables por **Todas**, **Spam**, **Empresariales**, **Contactos** y **Bloqueadas**.
+   - **SMS:** Bandeja clasificada automáticamente en **Spam / Phishing**, **Empresariales** (con extracción y copia en 1 toque de códigos **OTP**) y **Contactos agendados**, más alertas en tiempo real.
+   - **Contactos:** Agenda sincronizada con buscador, favoritos **VIP**, llamada rápida y acceso directo para agendar nuevos contactos.
+   - **Ajustes y Listas:** Botón instantáneo de **modo claro / oscuro** (y selector `Sistema / Claro / Oscuro`), **Lista Negra** (números exactos y bloqueo por prefijos), **Lista VIP**, acción al bloquear (rechazar silenciosamente o solo silenciar) y horario automático.
+
+## Arquitectura y rendimiento
+
+- **UI:** Jetpack Compose + Material 3 con estados acotados por ruta, modelos `@Immutable` y transiciones rápidas.
+- **Datos:** Room + DataStore Preferences + lectura paralela (`async`/`await`) con índice hash `O(1)` para coincidencias telefónicas internacionales y locales.
+- **Compilación optimizada:** R8 (`minifyEnabled` + `shrinkResources`) generando un APK ligero (~4.4 MB).
 
 ## Requisitos y compilación
 
@@ -24,7 +61,7 @@ Aplicación nativa de código abierto para Android (Kotlin + Jetpack Compose + M
   ```bash
   ./gradlew testDebugUnitTest
   ```
-- **Compilar APK optimizado (R8, ~4.4 MB):**
+- **Compilar APK optimizado (R8):**
   ```bash
   ./gradlew assembleRelease
   ```
@@ -33,6 +70,8 @@ Aplicación nativa de código abierto para Android (Kotlin + Jetpack Compose + M
   adb install -r app/build/outputs/apk/release/app-release.apk
   ```
 
-## Contribuir
+## Licencia y contribuciones
 
-Este proyecto es de código abierto bajo licencia **MIT** ([LICENSE](LICENSE)). Todos los cambios deben enviarse mediante **Pull Request** y requieren aprobación del mantenedor (`@markus80004`). Consulta [CONTRIBUTING.md](CONTRIBUTING.md).
+Proyecto de código abierto bajo licencia **MIT** ([LICENSE](LICENSE)).
+
+Cualquier persona puede clonar o hacer fork del código, pero **todos los cambios deben enviarse mediante Pull Request y requieren revisión y aprobación del mantenedor (`@markus80004`)**. Consulta [CONTRIBUTING.md](CONTRIBUTING.md).

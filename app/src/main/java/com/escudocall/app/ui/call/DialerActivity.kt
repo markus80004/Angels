@@ -45,7 +45,7 @@ import androidx.core.content.ContextCompat
 import com.escudocall.app.ui.theme.ContactGreen
 import com.escudocall.app.ui.theme.EscudoCallTheme
 
-/** Dial pad. Handling ACTION_DIAL is required for EscudoCall to hold the default phone app role. */
+/** Dial pad. Handling ACTION_DIAL is required for Angels to hold the default phone app role. */
 class DialerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {

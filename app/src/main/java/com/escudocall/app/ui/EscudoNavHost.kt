@@ -1,5 +1,6 @@
 package com.escudocall.app.ui
 
+import android.content.Intent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,6 +11,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Refresh
@@ -45,6 +47,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.escudocall.app.ui.call.DialerActivity
 import com.escudocall.app.ui.components.ManualBlockDialog
 import com.escudocall.app.ui.components.openAddContactIntent
 import com.escudocall.app.ui.screens.CallsScreen
@@ -103,12 +106,12 @@ fun EscudoNavHost(
     val isSettingsRoute = currentRoute == ROUTE_SETTINGS
 
     val topTitle = when (currentRoute) {
-        MainTab.HOME.route -> "EscudoCall"
+        MainTab.HOME.route -> "Angels"
         MainTab.CALLS.route -> "Llamadas entrantes"
         MainTab.SMS.route -> "Mensajes SMS"
         MainTab.CONTACTS.route -> "Contactos agendados"
         ROUTE_SETTINGS -> "Ajustes y listas"
-        else -> "EscudoCall"
+        else -> "Angels"
     }
 
     Scaffold(
@@ -176,6 +179,11 @@ fun EscudoNavHost(
         },
         floatingActionButton = {
             when (currentRoute) {
+                MainTab.HOME.route -> {
+                    FloatingActionButton(onClick = { context.startActivity(Intent(context, DialerActivity::class.java)) }) {
+                        Icon(Icons.Rounded.Dialpad, contentDescription = "Marcador")
+                    }
+                }
                 MainTab.CALLS.route -> {
                     FloatingActionButton(onClick = { showManualBlockDialog = true }) {
                         Icon(Icons.Rounded.Block, contentDescription = "Bloquear número")
@@ -255,6 +263,8 @@ fun EscudoNavHost(
             composable(MainTab.CONTACTS.route) {
                 val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
                 val systemStatus by viewModel.systemStatus.collectAsStateWithLifecycle()
+                val contactGroups by viewModel.contactGroups.collectAsStateWithLifecycle()
+                val groupMembership by viewModel.contactGroupMembership.collectAsStateWithLifecycle()
 
                 ContactsScreen(
                     contacts = snapshot.contacts,
@@ -265,7 +275,14 @@ fun EscudoNavHost(
                     onBlockNumber = { number, note -> viewModel.blockNumber(number, note) },
                     onUnblockNumber = viewModel::unblockNumber,
                     onChangeCategory = viewModel::setManualCategory,
-                    onDeleteContact = { viewModel.deleteContact(it.contactId, it.name) }
+                    onDeleteContact = { viewModel.deleteContact(it.contactId, it.name) },
+                    groups = contactGroups,
+                    membership = groupMembership,
+                    onCreateGroup = viewModel::createContactGroup,
+                    onRenameGroup = viewModel::renameContactGroup,
+                    onDeleteGroup = { viewModel.deleteContactGroup(it.id, it.name) },
+                    onSetGroupMembers = viewModel::setContactGroupMembers,
+                    onSetContactInGroup = viewModel::setContactInGroup
                 )
             }
 

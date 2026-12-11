@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -79,4 +80,46 @@ interface TrackedSmsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(sms: TrackedSmsEntity): Long
+}
+
+@Dao
+abstract class ContactGroupDao {
+    @Query("SELECT * FROM contact_groups ORDER BY name COLLATE NOCASE")
+    abstract fun observeGroups(): Flow<List<ContactGroupEntity>>
+
+    @Query("SELECT * FROM contact_group_members")
+    abstract fun observeMembers(): Flow<List<ContactGroupMemberEntity>>
+
+    @Query("SELECT id FROM contact_groups WHERE name = :name COLLATE NOCASE LIMIT 1")
+    abstract suspend fun findIdByName(name: String): Long?
+
+    @Insert
+    abstract suspend fun insertGroup(group: ContactGroupEntity): Long
+
+    @Query("UPDATE contact_groups SET name = :name WHERE id = :id")
+    abstract suspend fun renameGroup(id: Long, name: String)
+
+    @Query("DELETE FROM contact_groups WHERE id = :id")
+    protected abstract suspend fun deleteGroupRow(id: Long)
+
+    @Query("DELETE FROM contact_group_members WHERE groupId = :groupId")
+    protected abstract suspend fun clearMembers(groupId: Long)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertMembers(members: List<ContactGroupMemberEntity>)
+
+    @Query("DELETE FROM contact_group_members WHERE groupId = :groupId AND lookupKey = :lookupKey")
+    abstract suspend fun removeMember(groupId: Long, lookupKey: String)
+
+    @Transaction
+    open suspend fun deleteGroup(id: Long) {
+        clearMembers(id)
+        deleteGroupRow(id)
+    }
+
+    @Transaction
+    open suspend fun replaceMembers(groupId: Long, lookupKeys: Collection<String>) {
+        clearMembers(groupId)
+        insertMembers(lookupKeys.map { ContactGroupMemberEntity(groupId, it) })
+    }
 }

@@ -110,9 +110,9 @@ class CallerIdOverlayManager(
         val isPrivate = PhoneNumberNormalizer.isPrivateOrEmpty(info.rawNumber)
 
         brandTv.text = if (info.isSimulated) {
-            "EscudoCall · Vista previa en vivo"
+            "Angels · Vista previa en vivo"
         } else {
-            "EscudoCall · Identificador activo"
+            "Angels · Identificador activo"
         }
 
         applyCategoryBadge(categoryTv, info.category)

@@ -50,7 +50,7 @@ jobs:
             TAG="${{ github.event.inputs.tag }}"
           fi
           mkdir -p release_assets
-          APK_NAME="EscudoCaller-${TAG}-android.apk"
+          APK_NAME="Angels-${TAG}-android.apk"
           cp app/build/outputs/apk/release/app-release.apk "release_assets/${APK_NAME}"
           (cd release_assets && sha256sum "${APK_NAME}" > SHA256SUMS.txt)
           APK_SIZE=$(du -h "release_assets/${APK_NAME}" | cut -f1)
@@ -63,28 +63,27 @@ jobs:
         shell: bash
         run: |
           cat <<'EOF' > release_notes.md
-          # EscudoCaller ${{ steps.artifacts.outputs.tag }} (Android)
+          # Angels ${{ steps.artifacts.outputs.tag }} (Android)
 
           Bloqueador e identificador nativo de llamadas y mensajes SMS para Android (**Android 10 o superior**, API 29–35), compilado y optimizado con R8 (**${{ steps.artifacts.outputs.apk_size }}**).
 
           ## Descarga e instalación en tu celular Android
 
           1. En la sección **Assets** de abajo, toca **`${{ steps.artifacts.outputs.apk_name }}`** para descargarlo directo a tu teléfono.
-          2. Abre el archivo descargado y, si Android lo solicita, activa **"Permitir desde esta fuente" / "Instalar apps desconocidas"** e instala **EscudoCall**.
+          2. Abre el archivo descargado y, si Android lo solicita, activa **"Permitir desde esta fuente" / "Instalar apps desconocidas"** e instala **Angels**.
           3. Al abrir la app, completa los 3 botones de **"Configuración inicial necesaria"** en la pestaña **Inicio**:
              - **Elegir como Reconocedor de Llamadas** (`ROLE_CALL_SCREENING`).
              - **Ventana flotante sobre llamadas** (`Mostrar sobre otras apps`).
              - **Permisos de Contactos, Llamadas, Teléfono y SMS**.
-          4. Opcional: en **Ajustes → App de Teléfono predeterminada**, elige EscudoCall para usar su propia pantalla de llamada.
+          4. Opcional: en **Ajustes → App de Teléfono predeterminada**, elige Angels para usar su propia pantalla de llamada.
 
           > Si tienes instalada una versión anterior y Android dice que la firma no coincide, desinstálala primero.
 
           ## Novedades
 
-          - **App de Teléfono propia (opcional):** pantalla de llamada entrante y en curso de EscudoCall en lugar de la del sistema (contestar, rechazar, silencio, teclado, altavoz/Bluetooth, espera), marcador, selector de SIM y **Bloquear y rechazar**.
-          - **Eliminar contactos** desde la pestaña Contactos, con confirmación.
-          - **Más rápido:** bloquear, marcar VIP o clasificar ya no vuelve a leer contactos, historial y SMS; el bloqueo de llamadas responde antes.
-          - **Mejoras de uso:** borrar búsqueda con ✕, mensaje "Sin resultados", confirmación al quitar de listas, teclado numérico en diálogos y mejor accesibilidad.
+          - **Nuevo nombre e ícono:** EscudoCall ahora se llama **Angels**, con ícono de alas de ángel.
+          - **Categorías de contactos:** crea categorías como Familia, Amigos o Trabajo, agrega contactos y filtra la agenda por categoría.
+          - **Marcador dentro de la app:** ya no aparece un ícono "Marcador" aparte; se abre con el botón de teclado en la pestaña Inicio.
 
           ## Qué incluye esta versión
 
@@ -93,7 +92,8 @@ jobs:
           - **Modo 2 — Identificador Interactivo:** Tarjeta flotante arrastrable sobre la llamada entrante con botones inmediatos para **Bloquear**, **Agregar contacto**, **Marcar Empresarial** o **Reportar Spam**.
           - **Llamadas clasificadas:** Filtros por **Todas**, **Spam**, **Empresariales**, **Contactos** y **Bloqueadas**.
           - **Mensajes SMS clasificados:** Detector automático de **Spam / Phishing**, **Empresariales** (con copia en 1 toque de códigos **OTP**) y **Contactos**.
-          - **Contactos agendados:** Buscador, marcados **VIP** y acceso rápido para agregar nuevos contactos.
+          - **Contactos agendados:** Buscador, marcados **VIP**, categorías propias, eliminar contactos y acceso rápido para agregar nuevos contactos.
+          - **App de Teléfono propia (opcional):** pantalla de llamada entrante y en curso en lugar de la del sistema, marcador, selector de SIM y **Bloquear y rechazar**.
           - **Tema Claro / Oscuro / Sistema** con botón rápido en la barra superior.
           - **Lista Negra** (números exactos y bloqueo por prefijos) y **Lista VIP**.
 
@@ -109,6 +109,6 @@ jobs:
           gh release create "${{ steps.artifacts.outputs.tag }}" \
             "release_assets/${{ steps.artifacts.outputs.apk_name }}" \
             "release_assets/SHA256SUMS.txt" \
-            --title "EscudoCaller ${{ steps.artifacts.outputs.tag }} — APK para Android" \
+            --title "Angels ${{ steps.artifacts.outputs.tag }} — APK para Android" \
             --notes-file release_notes.md \
             --latest

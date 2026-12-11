@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">EscudoCall</string>
+    <string name="app_name">Angels</string>
     <string name="notification_channel_caller_id">Identificador de llamadas</string>
     <string name="notification_channel_blocked">Llamadas bloqueadas</string>
     <string name="notification_channel_sms_spam">Alertas de SMS Spam</string>

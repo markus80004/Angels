@@ -1,8 +1,10 @@
-# EscudoCaller — Bloqueador e Identificador de Llamadas y SMS para Android
+<img src="docs/angels-icon.png" width="96" alt="Ícono de Angels" />
+
+# Angels — Bloqueador e Identificador de Llamadas y SMS para Android
 
 Aplicación nativa de código abierto para Android (**Kotlin + Jetpack Compose + Material 3 + Room + DataStore**) diseñada para funcionar como **app predeterminada de Identificador y Bloqueo de Llamadas (`ROLE_CALL_SCREENING`)**.
 
-> 📲 **Descarga directa para Android (APK):** Ve a la sección de [**Releases**](https://github.com/markus80004/EscudoCaller/releases/latest) desde tu celular y descarga `EscudoCaller-v1.1.0-android.apk`.
+> 📲 **Descarga directa para Android (APK):** Ve a la sección de [**Releases**](https://github.com/markus80004/EscudoCaller/releases/latest) desde tu celular y descarga `Angels-v1.2.0-android.apk`.
 
 ## Capturas de pantalla
 
@@ -33,24 +35,26 @@ Aplicación nativa de código abierto para Android (**Kotlin + Jetpack Compose +
     <td align="center"><b>Marcador</b></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/08-llamada-entrante.png" width="250" alt="Pantalla de llamada entrante de EscudoCall" /></td>
+    <td><img src="docs/screenshots/08-llamada-entrante.png" width="250" alt="Pantalla de llamada entrante de Angels" /></td>
     <td><img src="docs/screenshots/09-llamada-en-curso.png" width="250" alt="Llamada en curso con silencio, teclado, altavoz y espera" /></td>
-    <td><img src="docs/screenshots/10-marcador.png" width="250" alt="Marcador de EscudoCall" /></td>
+    <td><img src="docs/screenshots/10-marcador.png" width="250" alt="Marcador de Angels" /></td>
   </tr>
   <tr>
     <td align="center"><b>Eliminar Contacto</b></td>
-    <td align="center" colspan="2"><b>Ajustes, Apariencia y Listas</b></td>
+    <td align="center"><b>Categorías de Contactos</b></td>
+    <td align="center"><b>Ajustes, Apariencia y Listas</b></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/11-eliminar-contacto.png" width="250" alt="Hoja de contacto con opción Eliminar contacto" /></td>
-    <td align="center" colspan="2"><img src="docs/screenshots/06-ajustes.png" width="250" alt="Ajustes y listas" /></td>
+    <td><img src="docs/screenshots/12-categorias.png" width="250" alt="Elegir contactos de la categoría Familia" /></td>
+    <td><img src="docs/screenshots/06-ajustes.png" width="250" alt="Ajustes y listas" /></td>
   </tr>
 </table>
 
 ## Funciones principales
 
 1. **Reconocedor de llamadas nativo (`CallScreeningService`)**
-   - Solicita el rol oficial `RoleManager.ROLE_CALL_SCREENING` para que Android delegue la verificación y bloqueo de todas las llamadas entrantes a EscudoCaller.
+   - Solicita el rol oficial `RoleManager.ROLE_CALL_SCREENING` para que Android delegue la verificación y bloqueo de todas las llamadas entrantes a Angels.
 2. **Dos modos principales de protección**
    - **Modo 1 — Silencio Extremo:** Bloquea automáticamente todas las llamadas entrantes excepto tus **Contactos agendados** y tu **Lista VIP**. Incluye horario nocturno automático y excepción opcional de emergencia por llamada repetida.
    - **Modo 2 — Identificador Interactivo:** Muestra una **tarjeta flotante arrastrable** sobre la llamada entrante (con respaldo por notificación interactiva) indicando número, categoría y botones rápidos para **Bloquear**, **Agregar contacto**, **Marcar Empresarial** o **Reportar Spam**.
@@ -58,7 +62,7 @@ Aplicación nativa de código abierto para Android (**Kotlin + Jetpack Compose +
    - **Inicio:** Selector de modo (Silencio Extremo / Identificador / Pausado), estado del rol predeterminado, métricas de actividad y **simulador en vivo** para probar ambos modos al instante.
    - **Llamadas:** Historial unificado de llamadas entrantes y bloqueadas filtrables por **Todas**, **Spam**, **Empresariales**, **Contactos** y **Bloqueadas**.
    - **SMS:** Bandeja clasificada automáticamente en **Spam / Phishing**, **Empresariales** (con extracción y copia en 1 toque de códigos **OTP**) y **Contactos agendados**, más alertas en tiempo real.
-   - **Contactos:** Agenda sincronizada con buscador, favoritos **VIP**, llamada rápida, acceso directo para agendar nuevos contactos y opción para **eliminar contactos** (con confirmación).
+   - **Contactos:** Agenda sincronizada con buscador, favoritos **VIP**, llamada rápida, acceso directo para agendar nuevos contactos, **categorías propias** (Familia, Amigos, Trabajo…) para agrupar y filtrar contactos, y opción para **eliminar contactos** (con confirmación).
    - **Ajustes y Listas:** Botón instantáneo de **modo claro / oscuro** (y selector `Sistema / Claro / Oscuro`), **Lista Negra** (números exactos y bloqueo por prefijos), **Lista VIP**, acción al bloquear (rechazar silenciosamente o solo silenciar) y horario automático.
 4. **App de Teléfono propia (opcional, `ROLE_DIALER`)**
    - Reemplaza la pantalla de llamada del sistema: llamada entrante con categoría y **Bloquear y rechazar**, llamada en curso (silencio, teclado de tonos, altavoz/Bluetooth, espera y cambio de llamada), selector de SIM, sensor de proximidad y marcador propio.

@@ -13,6 +13,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.escudocall.app.EscudoCallApp
 import com.escudocall.app.data.local.BlockedNumberEntity
+import com.escudocall.app.data.local.ContactGroupEntity
 import com.escudocall.app.data.local.VipNumberEntity
 import com.escudocall.app.domain.model.BlockAction
 import com.escudocall.app.domain.model.DashboardSnapshot
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -86,6 +88,21 @@ class EscudoViewModel(application: Application) : AndroidViewModel(application) 
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = 0
     )
+
+    val contactGroups: StateFlow<List<ContactGroupEntity>> = repository.contactGroupsFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
+    /** Contact lookupKey -> ids of the categories it belongs to. */
+    val contactGroupMembership: StateFlow<Map<String, Set<Long>>> = repository.contactGroupMembersFlow
+        .map { rows -> rows.groupBy({ it.lookupKey }, { it.groupId }).mapValues { it.value.toSet() } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyMap()
+        )
 
     private val _systemStatus = MutableStateFlow(SystemStatusState())
     val systemStatus: StateFlow<SystemStatusState> = _systemStatus.asStateFlow()
@@ -304,6 +321,41 @@ class EscudoViewModel(application: Application) : AndroidViewModel(application) 
             // Contacts live outside Room, so no table flow fires: reload explicitly
             if (deleted) reloadTriggers.tryEmit(Unit)
         }
+    }
+
+    fun createContactGroup(name: String, onCreated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = repository.createContactGroup(name)
+            if (id == null) {
+                _snackbarMessages.tryEmit("Ya existe una categoría con ese nombre")
+            } else {
+                _snackbarMessages.tryEmit("Categoría creada: ${name.trim()}")
+                onCreated(id)
+            }
+        }
+    }
+
+    fun renameContactGroup(id: Long, name: String) {
+        viewModelScope.launch {
+            if (!repository.renameContactGroup(id, name)) {
+                _snackbarMessages.tryEmit("Ya existe una categoría con ese nombre")
+            }
+        }
+    }
+
+    fun deleteContactGroup(id: Long, name: String) {
+        viewModelScope.launch {
+            repository.deleteContactGroup(id)
+            _snackbarMessages.tryEmit("Categoría eliminada: $name")
+        }
+    }
+
+    fun setContactGroupMembers(groupId: Long, lookupKeys: Set<String>) {
+        viewModelScope.launch { repository.setContactGroupMembers(groupId, lookupKeys) }
+    }
+
+    fun setContactInGroup(groupId: Long, lookupKey: String, member: Boolean) {
+        viewModelScope.launch { repository.setContactInGroup(groupId, lookupKey, member) }
     }
 
     fun setManualCategory(rawNumber: String, category: NumberCategory, customLabel: String = "") {

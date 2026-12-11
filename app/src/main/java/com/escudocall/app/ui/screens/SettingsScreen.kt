@@ -119,7 +119,7 @@ fun SettingsScreen(
                 HorizontalDivider()
                 PermissionDiagnosticRow(
                     title = "App de Teléfono predeterminada",
-                    subtitle = "Muestra la pantalla de llamada de EscudoCall en vez de la del sistema",
+                    subtitle = "Muestra la pantalla de llamada de Angels en vez de la del sistema",
                     granted = systemStatus.isDefaultDialer,
                     actionLabel = "Elegir app",
                     onClick = onRequestDialerRole

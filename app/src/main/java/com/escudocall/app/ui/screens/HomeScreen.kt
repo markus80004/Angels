@@ -358,7 +358,7 @@ private fun SetupStatusCard(
                         color = ContactGreen
                     )
                     Text(
-                        text = "EscudoCall está configurado como identificador y bloqueador predeterminado.",
+                        text = "Angels está configurado como identificador y bloqueador predeterminado.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

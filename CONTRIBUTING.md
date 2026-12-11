@@ -1,6 +1,6 @@
-# Contribuir a EscudoCaller
+# Contribuir a Angels
 
-¡Gracias por tu interés en mejorar **EscudoCaller**! Este proyecto es de código abierto, pero todos los cambios pasan por revisión y aprobación del mantenedor (`@markus80004`) antes de integrarse en `main`.
+¡Gracias por tu interés en mejorar **Angels**! Este proyecto es de código abierto, pero todos los cambios pasan por revisión y aprobación del mantenedor (`@markus80004`) antes de integrarse en `main`.
 
 ## Cómo proponer cambios
 

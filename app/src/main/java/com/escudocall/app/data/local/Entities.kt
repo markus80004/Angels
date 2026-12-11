@@ -55,3 +55,18 @@ data class TrackedSmsEntity(
     val reason: String,
     val timestamp: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "contact_groups")
+data class ContactGroupEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val name: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+/** Membership keyed by the contact's LOOKUP_KEY, which survives re-syncs better than CONTACT_ID. */
+@Entity(tableName = "contact_group_members", primaryKeys = ["groupId", "lookupKey"])
+data class ContactGroupMemberEntity(
+    val groupId: Long,
+    val lookupKey: String
+)

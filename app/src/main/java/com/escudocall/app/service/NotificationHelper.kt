@@ -68,7 +68,7 @@ class NotificationHelper(private val context: Context) {
             "Llamadas",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Llamada entrante y llamada en curso cuando EscudoCall es tu app de Teléfono."
+            description = "Llamada entrante y llamada en curso cuando Angels es tu app de Teléfono."
             setSound(null, null) // Telecom already plays the ringtone
             enableVibration(false)
         }

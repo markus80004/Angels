@@ -48,16 +48,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Marcador: requerido para el rol de app de Teléfono predeterminada (ACTION_DIAL) -->
+        <!-- Marcador: requerido para el rol de app de Teléfono (ACTION_DIAL); se abre desde el botón de Inicio, sin ícono propio -->
         <activity
             android:name=".ui.call.DialerActivity"
             android:exported="true"
             android:label="Marcador"
             android:theme="@style/Theme.EscudoCall">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.DIAL" />
                 <category android:name="android.intent.category.DEFAULT" />

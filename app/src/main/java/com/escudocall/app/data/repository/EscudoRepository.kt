@@ -2,6 +2,8 @@ package com.escudocall.app.data.repository
 
 import com.escudocall.app.data.local.BlockedNumberEntity
 import com.escudocall.app.data.local.ClassifiedNumberEntity
+import com.escudocall.app.data.local.ContactGroupEntity
+import com.escudocall.app.data.local.ContactGroupMemberEntity
 import com.escudocall.app.data.local.EscudoDatabase
 import com.escudocall.app.data.local.ScreenedCallEntity
 import com.escudocall.app.data.local.TrackedSmsEntity
@@ -61,6 +63,7 @@ class EscudoRepository(
     private val vipDao = database.vipNumberDao()
     private val screenedCallDao = database.screenedCallDao()
     private val trackedSmsDao = database.trackedSmsDao()
+    private val contactGroupDao = database.contactGroupDao()
 
     val settingsFlow: Flow<ProtectionSettings> = preferences.settingsFlow
     val blockedNumbersFlow: Flow<List<BlockedNumberEntity>> = blockedDao.observeAll()
@@ -69,6 +72,8 @@ class EscudoRepository(
     val screenedCallsFlow: Flow<List<ScreenedCallEntity>> = screenedCallDao.observeRecent()
     val trackedSmsFlow: Flow<List<TrackedSmsEntity>> = trackedSmsDao.observeRecent()
     val totalBlockedCountFlow: Flow<Int> = screenedCallDao.observeTotalBlockedCount()
+    val contactGroupsFlow: Flow<List<ContactGroupEntity>> = contactGroupDao.observeGroups()
+    val contactGroupMembersFlow: Flow<List<ContactGroupMemberEntity>> = contactGroupDao.observeMembers()
 
     // Last Contacts/CallLog/SMS provider reads, reused by loadDashboardSnapshot(refreshSystemData = false).
     @Volatile
@@ -80,6 +85,31 @@ class EscudoRepository(
 
     suspend fun deleteContact(contactId: Long): Boolean =
         withContext(Dispatchers.IO) { contactsReader.deleteContact(contactId) }
+
+    /** Returns the new category id, or null if the name is blank or already used (case-insensitive). */
+    suspend fun createContactGroup(name: String): Long? = withContext(Dispatchers.IO) {
+        val clean = name.trim().take(MAX_GROUP_NAME_LENGTH)
+        if (clean.isEmpty() || contactGroupDao.findIdByName(clean) != null) return@withContext null
+        contactGroupDao.insertGroup(ContactGroupEntity(name = clean))
+    }
+
+    suspend fun renameContactGroup(id: Long, name: String): Boolean = withContext(Dispatchers.IO) {
+        val clean = name.trim().take(MAX_GROUP_NAME_LENGTH)
+        val existing = if (clean.isEmpty()) null else contactGroupDao.findIdByName(clean)
+        if (clean.isEmpty() || (existing != null && existing != id)) return@withContext false
+        contactGroupDao.renameGroup(id, clean)
+        true
+    }
+
+    suspend fun deleteContactGroup(id: Long) = withContext(Dispatchers.IO) { contactGroupDao.deleteGroup(id) }
+
+    suspend fun setContactGroupMembers(groupId: Long, lookupKeys: Collection<String>) =
+        withContext(Dispatchers.IO) { contactGroupDao.replaceMembers(groupId, lookupKeys) }
+
+    suspend fun setContactInGroup(groupId: Long, lookupKey: String, member: Boolean) = withContext(Dispatchers.IO) {
+        if (member) contactGroupDao.insertMembers(listOf(ContactGroupMemberEntity(groupId, lookupKey)))
+        else contactGroupDao.removeMember(groupId, lookupKey)
+    }
 
     suspend fun getCurrentSettings(): ProtectionSettings = preferences.getCurrentSettings()
 
@@ -370,6 +400,7 @@ class EscudoRepository(
                 contactRecords.add(
                     ContactRecord(
                         contactId = c.contactId,
+                        lookupKey = c.lookupKey,
                         name = c.name,
                         phoneNumber = c.phoneNumber,
                         normalizedNumber = c.normalizedNumber,
@@ -722,3 +753,5 @@ private class FastNumberIndex<T>(
         return null
     }
 }
+
+const val MAX_GROUP_NAME_LENGTH = 30

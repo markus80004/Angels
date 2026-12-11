@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
         if (roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) {
             Toast.makeText(
                 this,
-                "EscudoCall ya es tu identificador y bloqueador predeterminado.",
+                "Angels ya es tu identificador y bloqueador predeterminado.",
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
-            Toast.makeText(this, "EscudoCall ya es tu app de Teléfono predeterminada.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Angels ya es tu app de Teléfono predeterminada.", Toast.LENGTH_SHORT).show()
             return
         }
         roleRequestLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))

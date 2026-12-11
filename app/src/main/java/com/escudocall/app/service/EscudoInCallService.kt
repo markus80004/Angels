@@ -13,7 +13,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/** Bound by Telecom while EscudoCall is the default phone app; replaces the system call screen. */
+/** Bound by Telecom while Angels is the default phone app; replaces the system call screen. */
 class EscudoInCallService : InCallService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

@@ -11,6 +11,7 @@ import com.escudocall.app.domain.PhoneNumberNormalizer
 
 data class SystemContact(
     val contactId: Long,
+    val lookupKey: String,
     val name: String,
     val phoneNumber: String,
     val normalizedNumber: String,
@@ -69,6 +70,7 @@ class ContactsReader(private val context: Context) {
 
         val projection = arrayOf(
             ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+            ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY,
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
             ContactsContract.CommonDataKinds.Phone.NUMBER
         )
@@ -83,6 +85,7 @@ class ContactsReader(private val context: Context) {
                 sortOrder
             )?.use { cursor ->
                 val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
+                val lookupIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY)
                 val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY)
                 val numIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
 
@@ -99,6 +102,7 @@ class ContactsReader(private val context: Context) {
                         results.add(
                             SystemContact(
                                 contactId = contactId,
+                                lookupKey = (if (lookupIdx >= 0) cursor.getString(lookupIdx) else null) ?: contactId.toString(),
                                 name = name,
                                 phoneNumber = rawNumber,
                                 normalizedNumber = normalized,

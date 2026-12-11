@@ -52,6 +52,7 @@ data class SmsRecord(
 @Immutable
 data class ContactRecord(
     val contactId: Long,
+    val lookupKey: String,
     val name: String,
     val phoneNumber: String,
     val normalizedNumber: String,

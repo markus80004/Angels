@@ -28,10 +28,22 @@ Aplicación nativa de código abierto para Android (**Kotlin + Jetpack Compose +
     <td><img src="docs/screenshots/05-contactos.png" width="250" alt="Contactos agendados" /></td>
   </tr>
   <tr>
-    <td align="center" colspan="3"><b>Ajustes, Apariencia y Listas</b></td>
+    <td align="center"><b>Llamada Entrante (App de Teléfono)</b></td>
+    <td align="center"><b>Llamada en Curso</b></td>
+    <td align="center"><b>Marcador</b></td>
   </tr>
   <tr>
-    <td align="center" colspan="3"><img src="docs/screenshots/06-ajustes.png" width="250" alt="Ajustes y listas" /></td>
+    <td><img src="docs/screenshots/08-llamada-entrante.png" width="250" alt="Pantalla de llamada entrante de EscudoCall" /></td>
+    <td><img src="docs/screenshots/09-llamada-en-curso.png" width="250" alt="Llamada en curso con silencio, teclado, altavoz y espera" /></td>
+    <td><img src="docs/screenshots/10-marcador.png" width="250" alt="Marcador de EscudoCall" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Eliminar Contacto</b></td>
+    <td align="center" colspan="2"><b>Ajustes, Apariencia y Listas</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/11-eliminar-contacto.png" width="250" alt="Hoja de contacto con opción Eliminar contacto" /></td>
+    <td align="center" colspan="2"><img src="docs/screenshots/06-ajustes.png" width="250" alt="Ajustes y listas" /></td>
   </tr>
 </table>
 
@@ -46,8 +58,10 @@ Aplicación nativa de código abierto para Android (**Kotlin + Jetpack Compose +
    - **Inicio:** Selector de modo (Silencio Extremo / Identificador / Pausado), estado del rol predeterminado, métricas de actividad y **simulador en vivo** para probar ambos modos al instante.
    - **Llamadas:** Historial unificado de llamadas entrantes y bloqueadas filtrables por **Todas**, **Spam**, **Empresariales**, **Contactos** y **Bloqueadas**.
    - **SMS:** Bandeja clasificada automáticamente en **Spam / Phishing**, **Empresariales** (con extracción y copia en 1 toque de códigos **OTP**) y **Contactos agendados**, más alertas en tiempo real.
-   - **Contactos:** Agenda sincronizada con buscador, favoritos **VIP**, llamada rápida y acceso directo para agendar nuevos contactos.
+   - **Contactos:** Agenda sincronizada con buscador, favoritos **VIP**, llamada rápida, acceso directo para agendar nuevos contactos y opción para **eliminar contactos** (con confirmación).
    - **Ajustes y Listas:** Botón instantáneo de **modo claro / oscuro** (y selector `Sistema / Claro / Oscuro`), **Lista Negra** (números exactos y bloqueo por prefijos), **Lista VIP**, acción al bloquear (rechazar silenciosamente o solo silenciar) y horario automático.
+4. **App de Teléfono propia (opcional, `ROLE_DIALER`)**
+   - Reemplaza la pantalla de llamada del sistema: llamada entrante con categoría y **Bloquear y rechazar**, llamada en curso (silencio, teclado de tonos, altavoz/Bluetooth, espera y cambio de llamada), selector de SIM, sensor de proximidad y marcador propio.
 
 ## Arquitectura y rendimiento
 

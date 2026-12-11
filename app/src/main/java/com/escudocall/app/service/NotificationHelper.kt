@@ -9,13 +9,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.ContactsContract
+import android.telecom.Call
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import com.escudocall.app.MainActivity
 import com.escudocall.app.R
 import com.escudocall.app.domain.PhoneNumberNormalizer
 import com.escudocall.app.domain.model.NumberCategory
+import com.escudocall.app.ui.call.InCallActivity
 
 class NotificationHelper(private val context: Context) {
 
@@ -23,8 +26,11 @@ class NotificationHelper(private val context: Context) {
         const val CHANNEL_CALLER_ID = "escudocall_caller_id"
         const val CHANNEL_BLOCKED = "escudocall_blocked"
         const val CHANNEL_SMS_SPAM = "escudocall_sms_spam"
+        const val CHANNEL_CALLS = "escudocall_calls"
+        const val CHANNEL_ONGOING_CALL = "escudocall_ongoing_call"
 
         const val NOTIF_ID_CALLER_ID = 1001
+        const val NOTIF_ID_CALL = 1002
         const val NOTIF_ID_BLOCKED_BASE = 2000
         const val NOTIF_ID_SMS_SPAM_BASE = 3000
     }
@@ -57,6 +63,26 @@ class NotificationHelper(private val context: Context) {
             description = "Alertas cuando recibes un SMS sospechoso de spam o phishing."
         }
 
+        val callsChannel = NotificationChannel(
+            CHANNEL_CALLS,
+            "Llamadas",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Llamada entrante y llamada en curso cuando EscudoCall es tu app de Teléfono."
+            setSound(null, null) // Telecom already plays the ringtone
+            enableVibration(false)
+        }
+
+        val ongoingCallChannel = NotificationChannel(
+            CHANNEL_ONGOING_CALL,
+            "Llamada en curso",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Acceso rápido a la llamada activa para volver o colgar."
+        }
+
+        manager.createNotificationChannel(callsChannel)
+        manager.createNotificationChannel(ongoingCallChannel)
         manager.createNotificationChannel(callerIdChannel)
         manager.createNotificationChannel(blockedChannel)
         manager.createNotificationChannel(smsSpamChannel)
@@ -229,6 +255,61 @@ class NotificationHelper(private val context: Context) {
             NotificationManagerCompat.from(context).notify(notifId, notification)
         } catch (_: SecurityException) {
             // Ignored
+        }
+    }
+
+    /** Incoming (full-screen, answer/decline) or ongoing (hang up) call notification while we are the phone app. */
+    fun showCallNotification(call: CallSnapshot) {
+        if (!canPostNotifications()) return
+
+        val title = call.label?.name ?: PhoneNumberNormalizer.formatForDisplay(call.number)
+        val openCall = PendingIntent.getActivity(
+            context,
+            301,
+            Intent(context, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val hangUp = PendingIntent.getBroadcast(
+            context,
+            302,
+            Intent(context, CallActionReceiver::class.java).setAction(CallActionReceiver.ACTION_HANG_UP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val builder = NotificationCompat.Builder(context, if (call.isRinging) CHANNEL_CALLS else CHANNEL_ONGOING_CALL)
+            .setSmallIcon(R.drawable.ic_shield_notification)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openCall)
+
+        if (call.isRinging) {
+            val answer = PendingIntent.getActivity(
+                context,
+                303,
+                Intent(context, InCallActivity::class.java)
+                    .setAction(InCallActivity.ACTION_ANSWER)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val caller = Person.Builder().setName(title).setImportant(true).build()
+            // CallStyle on API 31+ is rejected unless it has a full-screen intent (we are not a foreground service)
+            builder.setFullScreenIntent(openCall, true)
+                .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, hangUp, answer))
+        } else {
+            builder.setContentTitle(title)
+                .setContentText(if (call.state == Call.STATE_HOLDING) "Llamada en espera" else "Llamada en curso")
+                .addAction(0, "Colgar", hangUp)
+            if (call.connectTimeMillis > 0) {
+                builder.setUsesChronometer(true).setWhen(call.connectTimeMillis)
+            }
+        }
+
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIF_ID_CALL, builder.build())
+        } catch (_: SecurityException) {
+            // Ignored if notification permission revoked
         }
     }
 

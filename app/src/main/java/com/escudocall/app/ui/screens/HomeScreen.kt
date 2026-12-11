@@ -1,7 +1,6 @@
 package com.escudocall.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
@@ -44,8 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.escudocall.app.domain.model.DashboardStats
@@ -137,14 +140,14 @@ fun HomeScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            val next = if (settings.mode == ProtectionMode.PAUSED) {
-                                ProtectionMode.IDENTIFY_AND_DECIDE
-                            } else {
-                                ProtectionMode.PAUSED
+                        .clip(RoundedCornerShape(14.dp))
+                        .toggleable(
+                            value = settings.mode == ProtectionMode.PAUSED,
+                            role = Role.Switch,
+                            onValueChange = { pause ->
+                                onSelectMode(if (pause) ProtectionMode.PAUSED else ProtectionMode.IDENTIFY_AND_DECIDE)
                             }
-                            onSelectMode(next)
-                        }
+                        )
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -484,7 +487,8 @@ private fun ModeOptionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(20.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) accentColor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface

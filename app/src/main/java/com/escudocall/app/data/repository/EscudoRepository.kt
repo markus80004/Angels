@@ -10,7 +10,9 @@ import com.escudocall.app.data.preferences.ProtectionPreferences
 import com.escudocall.app.data.system.CallLogReader
 import com.escudocall.app.data.system.ContactsReader
 import com.escudocall.app.data.system.SmsReader
+import com.escudocall.app.data.system.SystemCallLogEntry
 import com.escudocall.app.data.system.SystemContact
+import com.escudocall.app.data.system.SystemSmsEntry
 import com.escudocall.app.domain.ClassificationEngine
 import com.escudocall.app.domain.ClassificationResult
 import com.escudocall.app.domain.PhoneNumberNormalizer
@@ -68,9 +70,16 @@ class EscudoRepository(
     val trackedSmsFlow: Flow<List<TrackedSmsEntity>> = trackedSmsDao.observeRecent()
     val totalBlockedCountFlow: Flow<Int> = screenedCallDao.observeTotalBlockedCount()
 
+    // Last Contacts/CallLog/SMS provider reads, reused by loadDashboardSnapshot(refreshSystemData = false).
+    @Volatile
+    private var cachedSystemData: Triple<List<SystemContact>, List<SystemCallLogEntry>, List<SystemSmsEntry>>? = null
+
     fun hasContactsPermission(): Boolean = contactsReader.hasPermission()
     fun hasCallLogPermission(): Boolean = callLogReader.hasPermission()
     fun hasSmsPermission(): Boolean = smsReader.hasPermission()
+
+    suspend fun deleteContact(contactId: Long): Boolean =
+        withContext(Dispatchers.IO) { contactsReader.deleteContact(contactId) }
 
     suspend fun getCurrentSettings(): ProtectionSettings = preferences.getCurrentSettings()
 
@@ -186,12 +195,14 @@ class EscudoRepository(
     ): IncomingCallEvaluation = withContext(Dispatchers.IO) {
         val safeRaw = rawNumber?.trim().orEmpty()
         val normalized = PhoneNumberNormalizer.normalize(safeRaw)
+        // Contacts provider IPC is the slowest read on the ring path; overlap it with the local reads.
+        val contactMatchDef = async { contactsReader.lookupByPhoneNumber(safeRaw) }
         val settings = preferences.getCurrentSettings()
         val blockedList = blockedDao.getAll()
         val vipList = vipDao.getAll()
         val classifiedList = classifiedDao.getAll()
 
-        val contactMatch = contactsReader.lookupByPhoneNumber(safeRaw)
+        val contactMatch = contactMatchDef.await()
         val isSavedContact = contactMatch != null
 
         val blockRule = findMatchingBlockRule(safeRaw, blockedList)
@@ -231,26 +242,30 @@ class EscudoRepository(
             currentMinute = cal.get(Calendar.MINUTE)
         )
 
-        if (recordInHistory) {
-            screenedCallDao.insert(
-                ScreenedCallEntity(
-                    rawNumber = safeRaw.ifEmpty { "Número oculto" },
-                    normalizedNumber = normalized,
-                    displayName = classification.displayLabel ?: contactMatch?.displayName,
-                    categoryName = classification.category.name,
-                    wasBlocked = decision.shouldBlock,
-                    decisionReason = decision.decisionReason,
-                    timestamp = System.currentTimeMillis()
-                )
-            )
-        }
-
-        IncomingCallEvaluation(
+        val evaluation = IncomingCallEvaluation(
             rawNumber = safeRaw,
             normalizedNumber = normalized,
             isSavedContact = isSavedContact,
             contactName = contactMatch?.displayName,
             decision = decision
+        )
+        if (recordInHistory) recordScreenedCall(evaluation)
+        evaluation
+    }
+
+    /** Persists a screening result. The screening service calls this after respondToCall. */
+    suspend fun recordScreenedCall(evaluation: IncomingCallEvaluation) {
+        val decision = evaluation.decision
+        screenedCallDao.insert(
+            ScreenedCallEntity(
+                rawNumber = evaluation.rawNumber.ifEmpty { "Número oculto" },
+                normalizedNumber = evaluation.normalizedNumber,
+                displayName = decision.classification.displayLabel ?: evaluation.contactName,
+                categoryName = decision.classification.category.name,
+                wasBlocked = decision.shouldBlock,
+                decisionReason = decision.decisionReason,
+                timestamp = System.currentTimeMillis()
+            )
         )
     }
 
@@ -296,10 +311,11 @@ class EscudoRepository(
      * Loads Contacts, CallLog, SMS, and Room data in parallel ONCE, builds O(1) lookup indexes,
      * and pre-computes display strings & badge counts off the Main Thread.
      */
-    suspend fun loadDashboardSnapshot(): DashboardSnapshot = coroutineScope {
-        val contactsDef = async(Dispatchers.IO) { contactsReader.readAllContacts() }
-        val callsDef = async(Dispatchers.IO) { callLogReader.readIncomingCallLog() }
-        val smsDef = async(Dispatchers.IO) { smsReader.readInboxSms() }
+    suspend fun loadDashboardSnapshot(refreshSystemData: Boolean = true): DashboardSnapshot = coroutineScope {
+        val cached = if (refreshSystemData) null else cachedSystemData
+        val contactsDef = async(Dispatchers.IO) { cached?.first ?: contactsReader.readAllContacts() }
+        val callsDef = async(Dispatchers.IO) { cached?.second ?: callLogReader.readIncomingCallLog() }
+        val smsDef = async(Dispatchers.IO) { cached?.third ?: smsReader.readInboxSms() }
         val blockedDef = async(Dispatchers.IO) { blockedDao.getAll() }
         val vipDef = async(Dispatchers.IO) { vipDao.getAll() }
         val classifiedDef = async(Dispatchers.IO) { classifiedDao.getAll() }
@@ -309,6 +325,7 @@ class EscudoRepository(
         val sysContacts = contactsDef.await()
         val sysCalls = callsDef.await()
         val sysSms = smsDef.await()
+        cachedSystemData = Triple(sysContacts, sysCalls, sysSms)
         val blockedList = blockedDef.await()
         val vipList = vipDef.await()
         val classifiedList = classifiedDef.await()
@@ -371,9 +388,10 @@ class EscudoRepository(
 
             for (entry in sysCalls) {
                 val normalized = PhoneNumberNormalizer.normalize(entry.number)
+                // Primitive time check first: the HashSet<Long> lookup boxes the id on every call.
                 val matchedScreened = screenedCalls.firstOrNull { screened ->
-                    screened.id !in usedScreenedIds &&
-                        abs(screened.timestamp - entry.timestamp) <= 25_000L &&
+                    abs(screened.timestamp - entry.timestamp) <= 25_000L &&
+                        screened.id !in usedScreenedIds &&
                         (
                             (normalized.isEmpty() && screened.normalizedNumber.isEmpty()) ||
                                 PhoneNumberNormalizer.numbersMatch(screened.normalizedNumber, normalized)

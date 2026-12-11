@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
                     onToggleTheme = { viewModel.toggleLightDarkTheme(isDarkTheme) },
                     initialTab = deepLinkTab.value,
                     onRequestCallScreeningRole = ::requestCallScreeningRole,
+                    onRequestDialerRole = ::requestDialerRole,
                     onRequestOverlayPermission = ::requestOverlayPermission,
                     onRequestCorePermissions = ::requestCorePermissions
                 )
@@ -122,6 +123,19 @@ class MainActivity : ComponentActivity() {
         }
         val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
         roleRequestLauncher.launch(intent)
+    }
+
+    private fun requestDialerRole() {
+        val roleManager = getSystemService(RoleManager::class.java)
+        if (roleManager == null || !roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+            Toast.makeText(this, "Este dispositivo no permite cambiar la app de Teléfono.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
+            Toast.makeText(this, "EscudoCall ya es tu app de Teléfono predeterminada.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        roleRequestLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
     }
 
     private fun requestOverlayPermission() {

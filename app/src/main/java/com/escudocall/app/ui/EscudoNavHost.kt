@@ -74,6 +74,7 @@ fun EscudoNavHost(
     onToggleTheme: () -> Unit,
     initialTab: String?,
     onRequestCallScreeningRole: () -> Unit,
+    onRequestDialerRole: () -> Unit,
     onRequestOverlayPermission: () -> Unit,
     onRequestCorePermissions: () -> Unit
 ) {
@@ -165,7 +166,8 @@ fun EscudoNavHost(
                                     }
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            // label below already names the tab; a description here makes TalkBack read it twice
+                            icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(tab.label) }
                         )
                     }
@@ -262,7 +264,8 @@ fun EscudoNavHost(
                     onToggleVip = viewModel::toggleVip,
                     onBlockNumber = { number, note -> viewModel.blockNumber(number, note) },
                     onUnblockNumber = viewModel::unblockNumber,
-                    onChangeCategory = viewModel::setManualCategory
+                    onChangeCategory = viewModel::setManualCategory,
+                    onDeleteContact = { viewModel.deleteContact(it.contactId, it.name) }
                 )
             }
 
@@ -278,6 +281,7 @@ fun EscudoNavHost(
                     blockedNumbers = blockedNumbers,
                     vipNumbers = vipNumbers,
                     onRequestCallScreeningRole = onRequestCallScreeningRole,
+                    onRequestDialerRole = onRequestDialerRole,
                     onRequestOverlayPermission = onRequestOverlayPermission,
                     onRequestCorePermissions = onRequestCorePermissions,
                     onSetThemeMode = viewModel::setThemeMode,

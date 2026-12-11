@@ -2,12 +2,15 @@ package com.escudocall.app.service
 
 import android.telecom.Call
 import android.telecom.CallScreeningService
+import android.telecom.TelecomManager
 import com.escudocall.app.EscudoCallApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class EscudoCallScreeningService : CallScreeningService() {
 
@@ -30,9 +33,10 @@ class EscudoCallScreeningService : CallScreeningService() {
         val container = app.container
         serviceScope.launch {
             try {
+                // History write happens after respondToCall so it never delays ringing.
                 val evaluation = container.repository.evaluateAndLogIncomingCall(
                     rawNumber = rawNumber,
-                    recordInHistory = true
+                    recordInHistory = false
                 )
                 val decision = evaluation.decision
                 val classification = decision.classification
@@ -62,7 +66,9 @@ class EscudoCallScreeningService : CallScreeningService() {
                     responseBuilder.setDisallowCall(false)
                     respondToCall(callDetails, responseBuilder.build())
 
-                    if (decision.shouldShowOverlay) {
+                    // As the phone app, InCallActivity already shows the caller; an overlay would cover it
+                    val isPhoneApp = getSystemService(TelecomManager::class.java)?.defaultDialerPackage == packageName
+                    if (decision.shouldShowOverlay && !isPhoneApp) {
                         val overlayShown = container.overlayManager.showIncomingCall(
                             OverlayCallerInfo(
                                 rawNumber = evaluation.rawNumber,
@@ -85,6 +91,9 @@ class EscudoCallScreeningService : CallScreeningService() {
                         }
                     }
                 }
+                // Telecom unbinds right after respondToCall and onDestroy cancels serviceScope,
+                // so this deferred write must not be cancellable (repeat-call detection reads it).
+                withContext(NonCancellable) { container.repository.recordScreenedCall(evaluation) }
             } catch (_: Exception) {
                 // Fail-open so we never accidentally drop an emergency/valid call on error
                 respondToCall(callDetails, CallResponse.Builder().build())

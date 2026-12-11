@@ -75,6 +75,16 @@ jobs:
              - **Elegir como Reconocedor de Llamadas** (`ROLE_CALL_SCREENING`).
              - **Ventana flotante sobre llamadas** (`Mostrar sobre otras apps`).
              - **Permisos de Contactos, Llamadas, Teléfono y SMS**.
+          4. Opcional: en **Ajustes → App de Teléfono predeterminada**, elige EscudoCall para usar su propia pantalla de llamada.
+
+          > Si tienes instalada una versión anterior y Android dice que la firma no coincide, desinstálala primero.
+
+          ## Novedades
+
+          - **App de Teléfono propia (opcional):** pantalla de llamada entrante y en curso de EscudoCall en lugar de la del sistema (contestar, rechazar, silencio, teclado, altavoz/Bluetooth, espera), marcador, selector de SIM y **Bloquear y rechazar**.
+          - **Eliminar contactos** desde la pestaña Contactos, con confirmación.
+          - **Más rápido:** bloquear, marcar VIP o clasificar ya no vuelve a leer contactos, historial y SMS; el bloqueo de llamadas responde antes.
+          - **Mejoras de uso:** borrar búsqueda con ✕, mensaje "Sin resultados", confirmación al quitar de listas, teclado numérico en diálogos y mejor accesibilidad.
 
           ## Qué incluye esta versión
 

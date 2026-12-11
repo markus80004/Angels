@@ -2,7 +2,6 @@ package com.escudocall.app.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +45,7 @@ import com.escudocall.app.domain.model.CallRecord
 import com.escudocall.app.domain.model.NumberCategory
 import com.escudocall.app.ui.components.AvatarCircle
 import com.escudocall.app.ui.components.CategoryBadge
+import com.escudocall.app.ui.components.EmptyState
 import com.escudocall.app.ui.components.NumberActionSheetContent
 import com.escudocall.app.ui.components.PermissionRequestCard
 import com.escudocall.app.ui.components.SearchInputField
@@ -136,33 +137,18 @@ fun CallsScreen(
         Spacer(Modifier.height(6.dp))
 
         if (filteredCalls.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PhoneDisabled,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = "No hay llamadas en esta categoría",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Las llamadas entrantes y bloqueadas aparecerán aquí clasificadas automáticamente.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            if (searchQuery.isBlank()) {
+                EmptyState(
+                    icon = Icons.Rounded.PhoneDisabled,
+                    title = "No hay llamadas en esta categoría",
+                    message = "Las llamadas entrantes y bloqueadas aparecerán aquí clasificadas automáticamente."
+                )
+            } else {
+                EmptyState(
+                    icon = Icons.Rounded.PhoneDisabled,
+                    title = "Sin resultados para \"${searchQuery.trim()}\"",
+                    message = "Prueba con otro número o nombre, o cambia el filtro."
+                )
             }
         } else {
             LazyColumn(
@@ -233,7 +219,8 @@ private fun CallItemCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(18.dp)) // keeps the ripple inside the rounded corners
+            .clickable(onClickLabel = "Ver acciones", onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {

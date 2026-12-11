@@ -16,12 +16,17 @@ class CallActionReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_BLOCK_NUMBER = "com.escudocall.app.action.BLOCK_NUMBER"
+        const val ACTION_HANG_UP = "com.escudocall.app.action.HANG_UP"
         const val EXTRA_NUMBER = "extra_number"
         const val EXTRA_NOTE = "extra_note"
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_HANG_UP) {
+            CallManager.hangUpPrimary()
+            return
+        }
         if (intent.action != ACTION_BLOCK_NUMBER) return
         val rawNumber = intent.getStringExtra(EXTRA_NUMBER) ?: return
         val note = intent.getStringExtra(EXTRA_NOTE) ?: "Bloqueado desde notificación"

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -58,6 +59,7 @@ fun SettingsScreen(
     blockedNumbers: List<BlockedNumberEntity>,
     vipNumbers: List<VipNumberEntity>,
     onRequestCallScreeningRole: () -> Unit,
+    onRequestDialerRole: () -> Unit,
     onRequestOverlayPermission: () -> Unit,
     onRequestCorePermissions: () -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
@@ -76,6 +78,8 @@ fun SettingsScreen(
     onRemoveVip: (String) -> Unit
 ) {
     var showAddVipDialog by remember { mutableStateOf(false) }
+    // title, message and action of the list removal awaiting confirmation
+    var pendingRemoval by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -111,6 +115,14 @@ fun SettingsScreen(
                     granted = systemStatus.isDefaultCallScreener,
                     actionLabel = "Elegir app",
                     onClick = onRequestCallScreeningRole
+                )
+                HorizontalDivider()
+                PermissionDiagnosticRow(
+                    title = "App de Teléfono predeterminada",
+                    subtitle = "Muestra la pantalla de llamada de EscudoCall en vez de la del sistema",
+                    granted = systemStatus.isDefaultDialer,
+                    actionLabel = "Elegir app",
+                    onClick = onRequestDialerRole
                 )
                 HorizontalDivider()
                 PermissionDiagnosticRow(
@@ -295,8 +307,13 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            IconButton(onClick = { onRemoveBlocked(entry.normalizedNumber) }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Desbloquear")
+                            IconButton(onClick = {
+                                pendingRemoval = Triple(
+                                    "¿Quitar de la Lista Negra?",
+                                    "${entry.displayNumber} podrá volver a llamarte y enviarte SMS."
+                                ) { onRemoveBlocked(entry.normalizedNumber) }
+                            }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Desbloquear ${entry.displayNumber}")
                             }
                         }
                     }
@@ -348,8 +365,16 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            IconButton(onClick = { onRemoveVip(entry.normalizedNumber) }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Quitar VIP")
+                            IconButton(onClick = {
+                                pendingRemoval = Triple(
+                                    "¿Quitar de la lista VIP?",
+                                    "${entry.label.ifBlank { entry.displayNumber }} ya no pasará el Modo Silencio Extremo si no está en tus contactos."
+                                ) { onRemoveVip(entry.normalizedNumber) }
+                            }) {
+                                Icon(
+                                    Icons.Rounded.Delete,
+                                    contentDescription = "Quitar VIP ${entry.label.ifBlank { entry.displayNumber }}"
+                                )
                             }
                         }
                     }
@@ -363,6 +388,23 @@ fun SettingsScreen(
         AddVipDialog(
             onDismiss = { showAddVipDialog = false },
             onConfirm = onAddVip
+        )
+    }
+
+    pendingRemoval?.let { (title, message, remove) ->
+        AlertDialog(
+            onDismissRequest = { pendingRemoval = null },
+            title = { Text(title) },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    remove()
+                    pendingRemoval = null
+                }) { Text("Quitar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemoval = null }) { Text("Cancelar") }
+            }
         )
     }
 }

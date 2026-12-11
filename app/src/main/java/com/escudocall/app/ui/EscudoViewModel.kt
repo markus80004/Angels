@@ -32,12 +32,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @Immutable
 data class SystemStatusState(
     val isDefaultCallScreener: Boolean = false,
+    val isDefaultDialer: Boolean = false,
     val isCallScreeningRoleAvailable: Boolean = true,
     val hasOverlayPermission: Boolean = false,
     val hasContactsPermission: Boolean = false,
@@ -93,25 +97,31 @@ class EscudoViewModel(application: Application) : AndroidViewModel(application) 
     val snackbarMessages = _snackbarMessages.asSharedFlow()
 
     private val reloadTriggers = MutableSharedFlow<Unit>(replay = 0, extraBufferCapacity = 1)
-    private var lastReloadElapsedMs: Long = 0L
+    // Room-only changes: contacts/call log/SMS are reused from the repository cache.
+    private val roomChangeTriggers = MutableSharedFlow<Unit>(replay = 0, extraBufferCapacity = 1)
+    // The initial load starts at construction; onActivityResumed's 3s throttle relies on this.
+    private var lastReloadElapsedMs: Long = SystemClock.elapsedRealtime()
+    // Bumped by every reloadTriggers emission; a reload re-reads providers unless it already served this gen.
+    private var systemDataRequestGen = 0
+    private var systemDataLoadedGen = -1
 
     init {
         refreshSystemStatus()
 
-        // Single-flight debounced reload worker: cancels stale work and coalesces bursts
+        // Single-flight debounced reload worker: cancels stale work and coalesces bursts.
+        // onStart runs the initial load immediately (no debounce) inside the same worker.
         viewModelScope.launch {
-            reloadTriggers
+            merge(reloadTriggers.onEach { systemDataRequestGen++ }, roomChangeTriggers)
                 .debounce(100L)
+                .onStart { emit(Unit) }
                 .collectLatest {
+                    val gen = systemDataRequestGen
                     lastReloadElapsedMs = SystemClock.elapsedRealtime()
-                    _snapshot.value = repository.loadDashboardSnapshot()
+                    _snapshot.value = repository.loadDashboardSnapshot(
+                        refreshSystemData = gen != systemDataLoadedGen
+                    )
+                    systemDataLoadedGen = gen
                 }
-        }
-
-        // Initial load
-        viewModelScope.launch {
-            lastReloadElapsedMs = SystemClock.elapsedRealtime()
-            _snapshot.value = repository.loadDashboardSnapshot()
         }
 
         // Only reload when Room tables actually change AFTER initial emission
@@ -125,7 +135,7 @@ class EscudoViewModel(application: Application) : AndroidViewModel(application) 
             ) { _, _, _, _, _ -> Unit }
                 .drop(1)
                 .collect {
-                    reloadTriggers.tryEmit(Unit)
+                    roomChangeTriggers.tryEmit(Unit)
                 }
         }
     }
@@ -169,6 +179,7 @@ class EscudoViewModel(application: Application) : AndroidViewModel(application) 
 
         return SystemStatusState(
             isDefaultCallScreener = roleHeld,
+            isDefaultDialer = roleManager?.isRoleHeld(RoleManager.ROLE_DIALER) == true,
             isCallScreeningRoleAvailable = roleAvailable,
             hasOverlayPermission = hasOverlay,
             hasContactsPermission = hasContacts,
@@ -283,6 +294,15 @@ class EscudoViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             repository.removeVipNumber(rawNumber)
             _snackbarMessages.tryEmit("Eliminado de lista VIP")
+        }
+    }
+
+    fun deleteContact(contactId: Long, name: String) {
+        viewModelScope.launch {
+            val deleted = repository.deleteContact(contactId)
+            _snackbarMessages.tryEmit(if (deleted) "Contacto eliminado: $name" else "No se pudo eliminar el contacto")
+            // Contacts live outside Room, so no table flow fires: reload explicitly
+            if (deleted) reloadTriggers.tryEmit(Unit)
         }
     }
 

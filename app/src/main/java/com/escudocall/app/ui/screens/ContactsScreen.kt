@@ -1,8 +1,12 @@
 package com.escudocall.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,8 +24,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,12 +45,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.escudocall.app.domain.model.ContactRecord
 import com.escudocall.app.domain.model.NumberCategory
 import com.escudocall.app.ui.components.AvatarCircle
+import com.escudocall.app.ui.components.EmptyState
 import com.escudocall.app.ui.components.NumberActionSheetContent
 import com.escudocall.app.ui.components.PermissionRequestCard
 import com.escudocall.app.ui.components.SearchInputField
@@ -60,12 +71,26 @@ fun ContactsScreen(
     onToggleVip: (String, String, Boolean) -> Unit,
     onBlockNumber: (String, String) -> Unit,
     onUnblockNumber: (String) -> Unit,
-    onChangeCategory: (String, NumberCategory, String) -> Unit
+    onChangeCategory: (String, NumberCategory, String) -> Unit,
+    onDeleteContact: (ContactRecord) -> Unit
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     var onlyVip by remember { mutableStateOf(false) }
     var selectedContact by remember { mutableStateOf<ContactRecord?>(null) }
+    var contactToDelete by remember { mutableStateOf<ContactRecord?>(null) }
+    val writeContactsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val contact = contactToDelete
+        contactToDelete = null
+        if (contact == null) return@rememberLauncherForActivityResult
+        if (granted) {
+            onDeleteContact(contact)
+        } else {
+            Toast.makeText(context, "Sin permiso para modificar contactos", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     val filteredContacts = remember(contacts, searchQuery, onlyVip) {
         contacts.filter { c ->
@@ -115,33 +140,18 @@ fun ContactsScreen(
         Spacer(Modifier.height(6.dp))
 
         if (filteredContacts.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Contacts,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = if (onlyVip) "Aún no tienes contactos VIP" else "No se encontraron contactos",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Todos tus contactos agendados tienen permiso automático en el Modo Silencio Extremo.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            if (searchQuery.isBlank()) {
+                EmptyState(
+                    icon = Icons.Rounded.Contacts,
+                    title = if (onlyVip) "Aún no tienes contactos VIP" else "No se encontraron contactos",
+                    message = "Todos tus contactos agendados tienen permiso automático en el Modo Silencio Extremo."
+                )
+            } else {
+                EmptyState(
+                    icon = Icons.Rounded.Contacts,
+                    title = "Sin resultados para \"${searchQuery.trim()}\"",
+                    message = "Prueba con otro nombre, número o empresa."
+                )
             }
         } else {
             LazyColumn(
@@ -188,7 +198,46 @@ fun ContactsScreen(
                 },
                 onDismiss = { selectedContact = null }
             )
+            TextButton(
+                onClick = {
+                    selectedContact = null
+                    contactToDelete = contact
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
+            ) {
+                Icon(Icons.Rounded.Delete, contentDescription = null, tint = SpamRed)
+                Spacer(Modifier.width(8.dp))
+                Text("Eliminar contacto", color = SpamRed)
+            }
         }
+    }
+
+    contactToDelete?.let { contact ->
+        AlertDialog(
+            onDismissRequest = { contactToDelete = null },
+            title = { Text("¿Eliminar contacto?") },
+            text = {
+                Text("Se borrará \"${contact.name}\" con todos sus números de la agenda del teléfono. No se puede deshacer.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val canWrite = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.WRITE_CONTACTS
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (canWrite) {
+                        onDeleteContact(contact)
+                        contactToDelete = null
+                    } else {
+                        writeContactsLauncher.launch(Manifest.permission.WRITE_CONTACTS)
+                    }
+                }) { Text("Eliminar", color = SpamRed) }
+            },
+            dismissButton = {
+                TextButton(onClick = { contactToDelete = null }) { Text("Cancelar") }
+            }
+        )
     }
 }
 
@@ -202,7 +251,8 @@ private fun ContactItemCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(18.dp)) // keeps the ripple inside the rounded corners
+            .clickable(onClickLabel = "Ver acciones", onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -262,7 +312,7 @@ private fun ContactItemCard(
             IconButton(onClick = onToggleVip) {
                 Icon(
                     imageVector = if (contact.isVip) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                    contentDescription = "VIP",
+                    contentDescription = if (contact.isVip) "Quitar VIP" else "Marcar VIP",
                     tint = if (contact.isVip) UnknownAmber else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

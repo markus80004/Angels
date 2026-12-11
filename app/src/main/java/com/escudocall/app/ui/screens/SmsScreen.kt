@@ -2,7 +2,6 @@ package com.escudocall.app.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +45,7 @@ import com.escudocall.app.domain.model.SmsFilterCounts
 import com.escudocall.app.domain.model.SmsRecord
 import com.escudocall.app.ui.components.AvatarCircle
 import com.escudocall.app.ui.components.CategoryBadge
+import com.escudocall.app.ui.components.EmptyState
 import com.escudocall.app.ui.components.NumberActionSheetContent
 import com.escudocall.app.ui.components.PermissionRequestCard
 import com.escudocall.app.ui.components.SearchInputField
@@ -134,33 +135,18 @@ fun SmsScreen(
         Spacer(Modifier.height(6.dp))
 
         if (filteredSms.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MarkEmailRead,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = "No hay mensajes en esta categoría",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Tus SMS recibidos se organizan automáticamente en Spam, Empresariales y Contactos.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            if (searchQuery.isBlank()) {
+                EmptyState(
+                    icon = Icons.Rounded.MarkEmailRead,
+                    title = "No hay mensajes en esta categoría",
+                    message = "Tus SMS recibidos se organizan automáticamente en Spam, Empresariales y Contactos."
+                )
+            } else {
+                EmptyState(
+                    icon = Icons.Rounded.MarkEmailRead,
+                    title = "Sin resultados para \"${searchQuery.trim()}\"",
+                    message = "Prueba con otro remitente o texto, o cambia el filtro."
+                )
             }
         } else {
             LazyColumn(
@@ -220,7 +206,8 @@ private fun SmsItemCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(18.dp)) // keeps the ripple inside the rounded corners
+            .clickable(onClickLabel = "Ver acciones", onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {

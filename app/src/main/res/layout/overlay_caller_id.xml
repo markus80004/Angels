@@ -7,7 +7,10 @@
     android:background="@drawable/bg_overlay_card"
     android:elevation="14dp"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="16dp">
 
     <!-- Top drag handle + header row -->
     <LinearLayout
@@ -40,9 +43,9 @@
 
         <TextView
             android:id="@+id/btn_overlay_close"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="8dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="Cerrar"
             android:gravity="center"
             android:text="✕"
             android:textColor="#CBD5E1"
@@ -55,7 +58,7 @@
         android:id="@+id/tv_overlay_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Número desconocido"

@@ -4,9 +4,15 @@
 
     <!-- Permisos de identificación, bloqueo de llamadas y contactos -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+
+    <!-- App de Teléfono predeterminada: llamar, pantalla de llamada y sensor de proximidad -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Permisos para clasificación de mensajes SMS -->
     <uses-permission android:name="android.permission.READ_SMS" />
@@ -41,6 +47,50 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Marcador: requerido para el rol de app de Teléfono predeterminada (ACTION_DIAL) -->
+        <activity
+            android:name=".ui.call.DialerActivity"
+            android:exported="true"
+            android:label="Marcador"
+            android:theme="@style/Theme.EscudoCall">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+            </intent-filter>
+        </activity>
+
+        <!-- Pantalla de llamada propia (reemplaza la del sistema) -->
+        <activity
+            android:name=".ui.call.InCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.escudocall.app.incall"
+            android:theme="@style/Theme.EscudoCall"
+            android:turnScreenOn="true" />
+
+        <service
+            android:name=".service.EscudoInCallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
 
         <!-- Servicio principal requerido por Android para ser Identificador y Bloqueador de Llamadas -->
         <service

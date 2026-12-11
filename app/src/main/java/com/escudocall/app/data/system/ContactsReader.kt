@@ -1,6 +1,7 @@
 package com.escudocall.app.data.system
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -112,6 +113,22 @@ class ContactsReader(private val context: Context) {
         }
 
         return results
+    }
+
+    /** Deletes the aggregate contact (all its raw contacts and numbers). */
+    fun deleteContact(contactId: Long): Boolean {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CONTACTS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return false
+        return try {
+            context.contentResolver.delete(
+                ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId),
+                null,
+                null
+            ) > 0
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun queryOrganization(contactId: Long): String? {
